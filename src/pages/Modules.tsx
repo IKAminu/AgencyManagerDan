@@ -23,16 +23,16 @@ function SelectAllCheckbox() {
   return <input aria-label="Select all visible records" type="checkbox" checked={selection.ids.every((id) => selection.selected.includes(id))} ref={(element) => { if (element) element.indeterminate = selection.selected.length > 0 && !selection.ids.every((id) => selection.selected.includes(id)) }} onChange={selection.toggleAll} />
 }
 
-function exportRecords(records: Array<Record<string, unknown>>, filename: string) {
+function exportRecords<T extends SelectableRecord>(records: T[], filename: string) {
   if (!records.length) return
-  const columns = Array.from(new Set(records.flatMap((record) => Object.keys(record))))
+  const columns = Array.from(new Set(records.flatMap((record) => Object.keys(record as Record<string, unknown>))))
   const quote = (value: unknown) => {
     const raw = String(value ?? '')
     // Neutralize spreadsheet formulas before users open exported records.
     const safe = /^[\s\u0000-\u001f]*[=+\-@]/.test(raw) ? "'" + raw : raw
     return `"${safe.replace(/"/g, '""')}"`
   }
-  const csv = [columns.map(quote).join(','), ...records.map((record) => columns.map((key) => quote(record[key])).join(','))].join('\r\n')
+  const csv = [columns.map(quote).join(','), ...records.map((record) => columns.map((key) => quote((record as Record<string, unknown>)[key])).join(','))].join('\r\n')
   const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
