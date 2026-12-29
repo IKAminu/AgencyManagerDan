@@ -39,27 +39,6 @@ function exportRecords(records: Array<Record<string, unknown>>, filename: string
   link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url)
 }
 
-function exportVisibleTable() {
-  const table = document.querySelector('.page table')
-  if (!table) return
-  const csv = Array.from(table.querySelectorAll('tr')).map((row) =>
-    Array.from(row.querySelectorAll('th, td')).map((cell) => {
-      const value = (cell.textContent || '').replace(/\s+/g, ' ').trim()
-      const safe = /^[\s\u0000-\u001f]*[=+\-@]/.test(value) ? "'" + value : value
-      return '"' + safe.replace(/"/g, '""') + '"'
-    }).join(',')
-  ).join('\r\n')
-  const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'dandurgu-records.csv'
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
-}
-
 function Toolbar({ query, setQuery, filter, setFilter, options, onExport, selectionActions }: { query: string; setQuery: (value: string) => void; filter: string; setFilter: (value: string) => void; options: string[]; onExport: () => void; selectionActions?: React.ReactNode }) {
   return <><div className="toolbar"><div className="table-search"><Search size={17} /><Input aria-label="Search records" placeholder="Search records…" value={query} onChange={(event) => setQuery(event.target.value)} /></div><div className="filter-select"><Filter size={16} /><Select aria-label="Filter records" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="">All statuses</option>{options.map((option) => <option key={option}>{option}</option>)}</Select></div><Button variant="secondary" onClick={onExport}><Download size={16} /> Export CSV</Button></div>{selectionActions}</>
 }
@@ -243,7 +222,7 @@ export function TravellersPage() {
   })
   const selected = groupRows.find((group) => group.key === selectedGroup)
   return <>
-    <Module title="Travellers & operations" description="Track each traveller separately, while managing family and group readiness by booking." actionLabel="Add traveller" actionType="traveller" recordType="traveller" records={rows} options={['Not Started', 'Documents Pending', 'Documents Complete', 'Ready for Travel', 'Departed', 'Abroad', 'Returned']} {...controls}>
+    <Module title="Travellers & operations" description="Track each traveller separately, while managing family and group readiness by booking." actionLabel="Add traveller" actionType="traveller" recordType="traveller" records={rows} exportData={travellers.map((x) => ({ sourceId:x.id, name:x.name, customer:customers.find((customer)=>customer.id===x.customerId)?.name || '', customerReference:customers.find((customer)=>customer.id===x.customerId)?.reference || '', booking:bookings.find((booking)=>booking.id===x.bookingId)?.reference || '', nationality:x.nationality, status:x.status, group:x.group || '', documentsComplete:String(x.documentsComplete), passportExpiry:x.passportExpiry || '' }))} options={['Not Started', 'Documents Pending', 'Documents Complete', 'Ready for Travel', 'Departed', 'Abroad', 'Returned']} {...controls}>
       <div className="traveller-metrics" aria-label="Traveller overview">
         <div className="traveller-metric"><span className="traveller-metric-label">Travellers shown</span><strong>{rows.length}</strong><span className="traveller-metric-caption">Matching your current search</span></div>
         <div className="traveller-metric"><span className="traveller-metric-label">Ready for travel</span><strong>{rows.filter((item) => ['Ready for Travel', 'Departed', 'Abroad', 'Returned'].includes(item.status)).length}</strong><span className="traveller-metric-caption">Ready, travelling or returned</span></div>
